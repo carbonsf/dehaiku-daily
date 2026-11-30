@@ -1,6 +1,5 @@
 {
   "words": [
-    "our",
     "rain",
     "fog",
     "nameless",
@@ -49,7 +48,8 @@
     "pie",
     "small",
     "ninety",
-    "freeze"
+    "freeze",
+    "under"
   ],
   "max_size": 50
 }
