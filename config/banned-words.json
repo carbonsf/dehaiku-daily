@@ -1,7 +1,5 @@
 {
   "words": [
-    "rain",
-    "fog",
     "nameless",
     "miles",
     "cursed",
@@ -49,7 +47,9 @@
     "small",
     "ninety",
     "freeze",
-    "under"
+    "under",
+    "the",
+    "someone"
   ],
   "max_size": 50
 }
