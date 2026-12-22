@@ -136,7 +136,7 @@ python3 scripts/generate.py --day 2026-12-25 --themes "christmas" --seeds "tree,
 5. Truncation guard: verify the haiku isn't cut off
 6. **Line structure** — targets one defect only: a phrase that spills over a line break and stops a word or two into the next line, leaving a bolted-on tail (`silence in the tobacco / sack; we lose, he sighs`). **Punctuation is not the defect.** The poems that work are punctuated sentences (dash after line one, comma after line two, period to land). An earlier version banned commas and capped dashes; it rejected 87% of hand-approved puzzles and flattened the output into three bare noun phrases. Don't widen these rules without re-measuring against `puzzles/`.
    - *Layer 1 — deterministic, free:* reject a line that runs on with no closing punctuation and either ends on a function word (`the`, `of`, `like`…) or stops within two words of the next line. Rejects ~4% of approved puzzles, all of which have the defect.
-   - *Layer 2 — Sonnet craft probe:* judges line integrity only (no knowledge of the hidden words) — catches split phrases and stitched last lines a regex can't see. Rejects ~4% of approved puzzles.
+   - *Layer 2 — Sonnet craft probe:* judges line integrity only (no knowledge of the hidden words) — catches split phrases and stitched last lines a regex can't see. Rejects ~15% of approved puzzles (6 of 40, Sonnet 5.6).
    - Runs before the gate so a structurally dead haiku never costs an Opus gate call
    - *Post-processing:* once a haiku clears both layers, any comma that closes a line is removed from the published text — the line break is already the pause. The model may still write them (they give the poem its grammar); mid-line commas, dashes, periods and question marks are kept. This must run after the checks, which read line-end punctuation.
 7. **Gate** (matches production): two solver probes check the puzzle against the full 12-word pool:
@@ -150,9 +150,10 @@ python3 scripts/generate.py --day 2026-12-25 --themes "christmas" --seeds "tree,
 
 **Environment variables:**
 - `ANTHROPIC_API_KEY` — required (env var, or `ANTHROPIC_API_KEY=...` in `.env` at the repo root). The env var wins if both exist, so a stale `export` in `~/.zshrc` will shadow a fresh `.env`. The key is checked once at startup with a free call; a rejected key fails fast and names which source it came from.
-- `ANTHROPIC_MODEL` — override the generator/trace model (default: `claude-opus-5-5`)
-- `ANTHROPIC_CASUAL_MODEL` — override the probe model (default: `claude-sonnet-5`)
-- `ANTHROPIC_EFFORT` — how hard Opus thinks: `high` (default), `xhigh`, or `max`. Opus 5.5 always thinks, so this is the only quality dial. Don't drop below `high` — this is a batch job with nobody waiting, and a weak haiku just burns gate retries and fresh word pools.
+- `ANTHROPIC_MODEL` — override the generator/trace model (default: `claude-opus-5-6`). To go back to the previous model for a run: `ANTHROPIC_MODEL=claude-opus-5-5`
+- `ANTHROPIC_CASUAL_MODEL` — override the obvious-probe model (default: `claude-sonnet-5`; Sonnet 5.6 solves too well and rejects most good puzzles)
+- `ANTHROPIC_SONNET_MODEL` — override the craft-probe model (default: `claude-sonnet-5-6`)
+- `ANTHROPIC_EFFORT` — how hard Opus thinks: `high` (default), `xhigh`, or `max`. Opus 5.6 always thinks, so this is the only quality dial. Don't drop below `high` — this is a batch job with nobody waiting, and a weak haiku just burns gate retries and fresh word pools.
 
 ### `review.py` — Pick winners
 

@@ -21,10 +21,15 @@ PUZZLES_DIR = REPO_ROOT / "puzzles"
 CANDIDATES_DIR = REPO_ROOT / "candidates"
 CONFIG_DIR = REPO_ROOT / "config"
 
-MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-opus-5-5")
+MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-opus-5-6")
+# The "too obvious?" skim stays on Sonnet 5 on purpose: Sonnet 5.6 is a much
+# stronger solver and flagged 58 of 80 checks on approved puzzles as too easy
+# (Sonnet 5: 18 of 80). Don't bump it without recalibrating the gate.
 CASUAL_MODEL = os.environ.get("ANTHROPIC_CASUAL_MODEL", "claude-sonnet-5")
+# The line-integrity (craft) probe.
+SONNET_MODEL = os.environ.get("ANTHROPIC_SONNET_MODEL", "claude-sonnet-5-6")
 
-# Opus 5.5 thinks on every call and thinking cannot be turned off, so
+# Opus 5.6 thinks on every call and thinking cannot be turned off, so
 # effort is the only dial for how hard it works. The model's own default
 # is "medium" — set it explicitly so that default moving never silently
 # changes the poetry. This is a batch job with nobody waiting on it, and
@@ -1006,7 +1011,11 @@ CRAFT_SYSTEM = (
 def craft_probe(client: anthropic.Anthropic, haiku: str) -> tuple[bool, str]:
     """Returns (ok, issue). A parse failure passes — never block on noise."""
     response = client.messages.create(
-        model=CASUAL_MODEL, max_tokens=120,
+        # Sonnet thinks before answering, and that counts against max_tokens.
+        # At 120 the answer was cut off in over half the checks, and a cut-off
+        # answer passes, so the probe was often doing nothing.
+        model=SONNET_MODEL, max_tokens=3000,
+        output_config={"effort": "low"},
         system=CRAFT_SYSTEM,
         messages=[{"role": "user", "content": haiku}],
     )
