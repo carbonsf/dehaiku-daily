@@ -619,6 +619,28 @@ header h1{font-size:16px;font-weight:600;letter-spacing:.02em}
 .pill{padding:2px 9px;border-radius:10px;font-size:12px;font-weight:500}
 .pill.ans{background:var(--ans-bg);color:var(--ans-text)}
 .pill.dec{background:var(--dec-bg);color:var(--dec-text)}
+/* ── Word pool (collapsed by default, spoiler-safe) ── */
+/* Closed: only a count shows. Open: the 12 words A–Z, unmarked, as a
+   solver sees them. "Show answers" swaps to the answer/decoy split.
+   Closing the pool re-hides the answers, so re-opening never spoils. */
+.pool{margin:0 0 12px;border:1px solid var(--border);border-radius:8px}
+.pool>summary{display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 10px;cursor:pointer;list-style:none;user-select:none;border-radius:7px;font-size:12px;font-weight:600;color:var(--muted)}
+.pool>summary::-webkit-details-marker{display:none}
+.pool>summary:hover{color:var(--text);background:var(--bg)}
+.pool>summary:focus-visible,.reveal-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pool-chev{width:7px;height:7px;flex:none;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+.pool[open]>summary .pool-chev{transform:rotate(45deg)}
+.pool-label{flex:1;text-transform:uppercase;letter-spacing:.06em;font-size:10px;font-weight:700}
+.pool-count{font-weight:500;font-size:11px}
+.pool[open]>summary .pool-count{visibility:hidden}
+.pool-body{padding:4px 10px 10px}
+.pool-body .pills:last-of-type{margin-bottom:8px}
+.pool .pool-split,.pool.revealed .pool-mixed{display:none}
+.pool.revealed .pool-split{display:block}
+.pill.neu{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.reveal-btn{padding:4px 10px;background:transparent;color:var(--accent);border:1px solid var(--border);border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:border-color .15s}
+.reveal-btn:hover{border-color:var(--accent)}
+@media(prefers-reduced-motion:reduce){.pool-chev{transition:none}}
 .pick-btn{margin-top:auto;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s;font-family:inherit}
 .pick-btn:hover{background:var(--accent-h)}
 
@@ -963,10 +985,7 @@ async function selectDay(day) {
       grid.innerHTML = '<div class="card approved-card">'
         + '<div class="card-num">Approved Puzzle</div>'
         + '<div class="haiku">' + esc(puzzle.haiku) + '</div>'
-        + '<div class="sec-label">Answers (' + puzzle.words.length + ')</div>'
-        + '<div class="pills">' + puzzle.words.map(function(w) { return '<span class="pill ans">' + esc(w) + '</span>'; }).join('') + '</div>'
-        + '<div class="sec-label">Decoys (' + puzzle.decoys.length + ')</div>'
-        + '<div class="pills">' + puzzle.decoys.map(function(w) { return '<span class="pill dec">' + esc(w) + '</span>'; }).join('') + '</div>'
+        + poolHtml(puzzle.words, puzzle.decoys)
         + '<button class="unapprove-btn" onclick="unapprove(\'' + day + '\')">Unapprove</button>'
         + '</div>';
     } else {
@@ -995,14 +1014,52 @@ async function selectDay(day) {
     return '<div class="card">'
       + '<div class="card-num">Option ' + n + (c.version ? '<span class="ver">' + esc(c.version) + '</span>' : '') + '</div>'
       + '<div class="haiku">' + esc(c.haiku) + '</div>'
-      + '<div class="sec-label">Answers (' + c.words.length + ')</div>'
-      + '<div class="pills">' + c.words.map(function(w) { return '<span class="pill ans">' + esc(w) + '</span>'; }).join('') + '</div>'
-      + '<div class="sec-label">Decoys (' + c.decoys.length + ')</div>'
-      + '<div class="pills">' + c.decoys.map(function(w) { return '<span class="pill dec">' + esc(w) + '</span>'; }).join('') + '</div>'
+      + poolHtml(c.words, c.decoys)
       + '<button class="pick-btn" onclick="pick(\'' + day + '\',' + n + ')">Pick #' + n + '</button>'
       + '</div>';
   }).join('');
 }
+
+/* ── Word pool ──────────────────────────── */
+// Native <details>, so it is keyboard- and screen-reader-operable for free
+// and starts closed on every render. Open shows the 12 words A–Z with no
+// marking (alphabetical gives no positional hint); "Show answers" swaps in
+// the original Answers / Decoys split.
+function poolHtml(words, decoys) {
+  var pill = function(cls) {
+    return function(w) { return '<span class="pill ' + cls + '">' + esc(w) + '</span>'; };
+  };
+  var all = words.concat(decoys).slice().sort(function(a, b) { return a.localeCompare(b); });
+  return '<details class="pool">'
+    + '<summary><span class="pool-chev" aria-hidden="true"></span>'
+    + '<span class="pool-label">Word pool</span>'
+    + '<span class="pool-count">' + all.length + ' words</span></summary>'
+    + '<div class="pool-body">'
+    + '<div class="pool-mixed"><div class="pills">' + all.map(pill('neu')).join('') + '</div></div>'
+    + '<div class="pool-split">'
+    + '<div class="sec-label">Answers (' + words.length + ')</div>'
+    + '<div class="pills">' + words.map(pill('ans')).join('') + '</div>'
+    + '<div class="sec-label">Decoys (' + decoys.length + ')</div>'
+    + '<div class="pills">' + decoys.map(pill('dec')).join('') + '</div>'
+    + '</div>'
+    + '<button type="button" class="reveal-btn" aria-pressed="false" onclick="toggleAnswers(this)">Show answers</button>'
+    + '</div></details>';
+}
+
+function toggleAnswers(btn) {
+  var on = btn.closest('.pool').classList.toggle('revealed');
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.textContent = on ? 'Hide answers' : 'Show answers';
+}
+
+// Closing a pool re-hides its answers, so opening it again never spoils.
+// ('toggle' doesn't bubble; capture catches it from every card.)
+document.addEventListener('toggle', function(e) {
+  var d = e.target;
+  if (!d.classList || !d.classList.contains('pool') || d.open) return;
+  var btn = d.querySelector('.reveal-btn');
+  if (d.classList.contains('revealed') && btn) toggleAnswers(btn);
+}, true);
 
 /* ── Pick ───────────────────────────────── */
 async function pick(day, num) {
